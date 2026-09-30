@@ -1,4 +1,4 @@
-See [installation guide](https://anubis.techaro.lol/docs/admin/installation). BotStopper-only variables listed below are unlocked in this build.
+**Read [Anubis installation guide](https://anubis.techaro.lol/docs/admin/installation) first. Download [Anubis Unbranded](https://github.com/VityaSchel/anubis-unbranded/releases), BotStopper-only variables listed below are unlocked in this build**.
 
 | Environment variable | Effect                                     |
 | :------------------- | :----------------------------------------- |
