@@ -67,15 +67,17 @@ These change server-rendered text and the challenge script's messages. An empty 
 
 Files in `templates/` replace whole page layouts with Go's [html/template](https://pkg.go.dev/html/template), the engine BotStopper uses. `challenge.tmpl` renders challenge pages and every other page that is not an error or the imprint, `error.tmpl` error pages and `impressum.tmpl` the imprint page. A missing template keeps the built-in layout, and no `USE_TEMPLATES` variable is needed.
 
-| Value                        | Content                                                               |
-| :--------------------------- | :-------------------------------------------------------------------- |
-| `{{ .Lang }}`                | Page language                                                         |
-| `{{ .Title }}`               | Page title                                                            |
-| `{{ .Head }}`                | Built-in `<head>` content, required on challenge pages                |
-| `{{ .Body }}`                | Built-in `<body>` content, footer included                            |
-| `{{ .Content }}`             | The same without the `<main>` wrapper and the footer                  |
-| `{{ .Footer }}`              | Built-in footer content, or `footer.html`                             |
-| `{{ Asset "css/site.css" }}` | URL of a file in `static/`                                            |
+| Value                              | Content                                                     |
+| :--------------------------------- | :---------------------------------------------------------- |
+| `{{ .Lang }}`                      | Page language                                               |
+| `{{ .Title }}`                     | Page title                                                  |
+| `{{ .Head }}`                      | Built-in `<head>` content; challenge pages need its scripts |
+| `{{ .Body }}`                      | Built-in `<body>` content, footer included                  |
+| `{{ .Content }}`                   | The same without the `<main>` wrapper and the footer        |
+| `{{ .Footer }}`                    | Built-in footer content, or `footer.html`                   |
+| `{{ Asset "css/site.css" }}`       | URL of a file in `static/`                                  |
+| `{{ Select .Content "#image" }}`   | Only the matching elements of a value, in page order        |
+| `{{ Without .Content "details" }}` | The value with the matching elements removed                |
 
 The built-in layout:
 
@@ -96,7 +98,27 @@ The built-in layout:
 </html>
 ```
 
-Every template must output `{{ .Body }}` or `{{ .Content }}`. A template that can't be parsed or run is logged at startup, and the built-in layout is used.
+### Rearranging and dropping parts
+
+`Select` outputs only the elements you name and `Without` everything except them, by tag (`"details"`), id (`"#status"`) or class (`".centered-div"`). `Without` never removes your `custom.css` link.
+
+```html
+<!DOCTYPE html>
+<html lang="{{ .Lang }}">
+  <head>
+    {{ Without .Head "link" "style" }}
+    <link rel="stylesheet" href="{{ Asset "css/site.css" }}" />
+  </head>
+  <body>
+    <header>{{ Select .Content "#image" }}</header>
+    <h1 id="title">{{ .Title }}</h1>
+    <section>{{ Select .Content "#status" "#progress" }}</section>
+    {{ Without .Content "#title" "#image" "#status" "#progress" "details" "noscript" }}
+  </body>
+</html>
+```
+
+Keep the last line: it outputs the scripts and hidden parts the challenge types need. A template that can't be parsed or run, or a `challenge.tmpl` that loses those parts, the scripts of `{{ .Head }}` or the `title`, `status` or `progress` element, is logged at startup, and the built-in layout is used.
 
 ## Footer
 
