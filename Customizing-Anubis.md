@@ -6,11 +6,17 @@
 | `CHALLENGE_TITLE`    | Title of challenge pages in every language |
 | `ERROR_TITLE`        | Title of error pages in every language     |
 
+Each release archive includes `overlay-defaults/`, a copy of the built-in templates, images and text to start from.
+
 ```text
 $OVERLAY_FOLDER
 ├── footer.html          # HTML replacing the footer's content
 ├── locales
-│   └── en.json          # server-rendered text
+│   └── en.json          # text overrides
+├── templates            # page layouts
+│   ├── challenge.tmpl
+│   ├── error.tmpl
+│   └── impressum.tmpl
 └── static               # the only folder served to visitors
     ├── css
     │   └── custom.css   # loaded after the default styles
@@ -55,14 +61,49 @@ Files in `locales/` must be named after a built-in language (e.g. `en.json`, `de
 { "making_sure_not_bot": "Checking your browser", "mascot_design": "" }
 ```
 
-These change only server-rendered text, and `CHALLENGE_TITLE` and `ERROR_TITLE` take precedence over them. The challenge script's messages are loaded from `static/locales/<language>.json`, which must be replaced whole.
+These change server-rendered text and the challenge script's messages. An empty string only hides server-rendered text. `CHALLENGE_TITLE` and `ERROR_TITLE` take precedence over them. A whole `static/locales/<language>.json`, if you provide one, replaces the script's messages for that language.
+
+## Templates
+
+Files in `templates/` replace whole page layouts with Go's [html/template](https://pkg.go.dev/html/template), the engine BotStopper uses. `challenge.tmpl` renders challenge pages and every other page that is not an error or the imprint, `error.tmpl` error pages and `impressum.tmpl` the imprint page. A missing template keeps the built-in layout, and no `USE_TEMPLATES` variable is needed.
+
+| Value                        | Content                                                               |
+| :--------------------------- | :-------------------------------------------------------------------- |
+| `{{ .Lang }}`                | Page language                                                         |
+| `{{ .Title }}`               | Page title                                                            |
+| `{{ .Head }}`                | Built-in `<head>` content, required on challenge pages                |
+| `{{ .Body }}`                | Built-in `<body>` content, footer included                            |
+| `{{ .Content }}`             | The same without the `<main>` wrapper and the footer                  |
+| `{{ .Footer }}`              | Built-in footer content, or `footer.html`                             |
+| `{{ Asset "css/site.css" }}` | URL of a file in `static/`                                            |
+
+The built-in layout:
+
+```html
+<!DOCTYPE html>
+<html lang="{{ .Lang }}">
+  <head>
+    {{ .Head }}
+  </head>
+  <body id="top">
+    <main>
+      {{ .Content }}
+      <footer>
+        {{ .Footer }}
+      </footer>
+    </main>
+  </body>
+</html>
+```
+
+Every template must output `{{ .Body }}` or `{{ .Content }}`. A template that can't be parsed or run is logged at startup, and the built-in layout is used.
 
 ## Footer
 
-To replace footer content, edit `footer.html`. You can edit version line, any [imprint](https://anubis.techaro.lol/docs/admin/configuration/impressum) text and link. If you configured an imprint, link it yourself at `BASE_PREFIX` + `/.within.website/x/cmd/anubis/api/imprint`. To make the footer empty, keep the file empty.
+To replace footer content, create `footer.html`. You can edit version line, any [imprint](https://anubis.techaro.lol/docs/admin/configuration/impressum) text and link. If you configured an imprint, link it yourself at `BASE_PREFIX` + `/.within.website/x/cmd/anubis/api/imprint`. To make the footer empty, keep the file empty.
 
 ## Notes
 
-- Restart Anubis after changing `footer.html`, `locales` or a title, or adding or removing `custom.css`. Other changes under `static` are served live.
-- Browsers and proxies cache static files for up to a year. The three images and `custom.css` refresh when the Anubis version changes, but not when switching from upstream Anubis of the same version. Other files, such as fonts, stay cached even across upgrades. Test changes in a private window.
-- Unreadable files, such as absolute symlinks or symlinks leading outside `OVERLAY_FOLDER`, are logged and skipped.
+- Restart Anubis after changing `templates`, `footer.html`, `locales` or a title, or adding or removing `custom.css`. Other changes under `static` are served live.
+- Browsers revalidate files served from `OVERLAY_FOLDER` on every load, so later edits show up right away. Built-in files are cached for up to a year, so a visitor who already cached a built-in file keeps it after you first override it: images until the next Anubis version, the challenge script's text until the cached copy expires. Test changes in a private window.
+- Unreadable files, such as absolute symlinks or symlinks leading outside `OVERLAY_FOLDER`, are logged at startup and skipped.
