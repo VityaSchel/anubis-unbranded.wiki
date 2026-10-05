@@ -61,7 +61,9 @@ Files in `locales/` must be named after a built-in language (e.g. `en.json`, `de
 { "making_sure_not_bot": "Checking your browser", "mascot_design": "" }
 ```
 
-These change server-rendered text and the challenge script's messages. An empty string only hides server-rendered text. `CHALLENGE_TITLE` and `ERROR_TITLE` take precedence over them. A whole `static/locales/<language>.json`, if you provide one, replaces the script's messages for that language.
+These change server-rendered text and the challenge script's messages. An empty string only hides server-rendered text. `CHALLENGE_TITLE` and `ERROR_TITLE` take precedence over them. A string missing in a language falls back to English. The challenge script receives only the `js_*` and `image_alt_*` strings. A whole `static/locales/<language>.json`, if you provide one, replaces the script's messages for that language.
+
+`image_alt_pensive` and `image_alt_reject` set the alt text of the mascot images. Keys of your own, such as `"powered_by": "Powered by"`, are allowed too: templates print them with `{{ .T "powered_by" }}`.
 
 ## Templates
 
@@ -75,6 +77,7 @@ Files in `templates/` replace whole page layouts with Go's [html/template](https
 | `{{ .Body }}`                      | Built-in `<body>` content, footer included                  |
 | `{{ .Content }}`                   | The same without the `<main>` wrapper and the footer        |
 | `{{ .Footer }}`                    | Built-in footer content, or `footer.html`                   |
+| `{{ .T "loading" }}`               | A built-in or your own string in the page's language        |
 | `{{ Asset "css/site.css" }}`       | URL of a file in `static/`                                  |
 | `{{ Select .Content "#image" }}`   | Only the matching elements of a value, in page order        |
 | `{{ Without .Content "details" }}` | The value with the matching elements removed                |
@@ -119,6 +122,12 @@ The built-in layout:
 ```
 
 Keep the last line: it outputs the scripts and hidden parts the challenge types need. A template that can't be parsed or run, or a `challenge.tmpl` that loses those parts, the scripts of `{{ .Head }}` or the `title`, `status` or `progress` element, is logged at startup, and the built-in layout is used.
+
+A footer of your own can go after `</main>`, translated through `locales/`:
+
+```html
+<footer>{{ .T "powered_by" }} <a href="https://example.com/anubis">Anubis</a></footer>
+```
 
 ## Footer
 
